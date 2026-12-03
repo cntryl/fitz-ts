@@ -327,3 +327,5 @@ classification, not a guarantee of automatic retries or exactly-once processing.
 ### Commit-time persistence
 
 KV BEGIN selects only scope and transaction mode. Choose Buffered or Sync explicitly at each KV and Stream COMMIT. Buffered maps to local Buffered or cloud CloudAsync; Sync maps to local Sync or cloud CloudStrict without downgrade. Disposal rolls back uncommitted work. Queue is best effort.
+
+See the [workload identity example](examples/workload-identity/README.md) for AWS, Entra, Google Cloud, and Kubernetes.

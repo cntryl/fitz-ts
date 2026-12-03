@@ -1,0 +1,20 @@
+{
+  "name": "fitz-workload-identity-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node worker.ts",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sts": "^3.955.0",
+    "@azure/identity": "^4.13.0",
+    "@cntryl/fitz": "file:../.."
+  },
+  "devDependencies": {
+    "ws": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}
