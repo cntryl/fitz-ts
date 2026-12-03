@@ -15,7 +15,15 @@ export default defineConfig({
     ],
   },
   lint: {
-    ignorePatterns: ["dist/**", "node_modules/**", "coverage/**", ".vitest/**", "artifacts/**"],
+    ignorePatterns: [
+      "dist/**",
+      "node_modules/**",
+      "coverage/**",
+      ".vitest/**",
+      "artifacts/**",
+      // The standalone identity example type-checks where its provider SDKs are installed.
+      "examples/workload-identity/**",
+    ],
     env: {
       builtin: true,
     },
