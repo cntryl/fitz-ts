@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node worker.ts",
-    "test": "node --test"
+    "test": "tsc -p tsconfig.json && node --test"
   },
   "dependencies": {
     "@aws-sdk/client-sts": "^3.955.0",
