@@ -284,17 +284,12 @@ export function createStreamClient(connection: StreamConnectionPort): StreamClie
           signal: options.signal,
         });
 
-        // Adopt the cursor unconditionally whenever the server returns one
-        // — a page can legitimately report hasMore=true with zero *event*
-        // items (e.g. maxBytes too small to fit the next record, or a page
-        // of entirely filtered-out items), and gating this on
-        // `page.items.length > 0` left the loop re-requesting the exact
-        // same window forever in that case. Only the yield itself needs to
-        // wait for actual records.
+        // A filtered page can advance without visible records. A caught-up
+        // page ends the snapshot, even if an older broker echoes its cursor.
         const fromOffset = offset;
         const nextOffset = streamNextOffset(route, fromOffset, page.cursor);
-        cursorFingerprint = page.cursor.cursorFingerprint;
-        capturedWatermark = page.cursor.capturedWatermark;
+        cursorFingerprint = page.cursor.hasMore ? page.cursor.cursorFingerprint : undefined;
+        capturedWatermark = page.cursor.hasMore ? page.cursor.capturedWatermark : undefined;
         const records = StreamCodec.flattenStreamReadItems(page.items);
 
         if (page.cursor.hasMore && nextOffset <= fromOffset) {
@@ -629,7 +624,8 @@ export function streamNextOffset(
   if (scope === "area") {
     return cursor.lastAreaOffset === undefined ? currentOffset : cursor.lastAreaOffset + 1n;
   }
-  return cursor.lastResourceOffset + 1n;
+  // An empty resource can echo zero. Only an examined offset has an area offset.
+  return cursor.lastAreaOffset === undefined ? currentOffset : cursor.lastResourceOffset + 1n;
 }
 
 export * from "./types";
