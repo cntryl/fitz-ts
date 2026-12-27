@@ -12,7 +12,7 @@ const fixture = JSON.parse(fixtureBytes.toString("utf8"));
 const checksum = createHash("sha256").update(fixtureBytes).digest("hex");
 
 if (checksum !== vendor.sha256) throw new Error("vendored Stream fixture checksum mismatch");
-if (fixture.fixture !== "fitz.stream-read-conformance" || fixture.version !== 1)
+if (fixture.fixture !== "fitz.stream-read-conformance" || fixture.version !== 2)
   throw new Error("unsupported Stream fixture identity or version");
 if (fixture.selectors.length !== 10) throw new Error("Stream fixture must contain ten selectors");
 

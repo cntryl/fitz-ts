@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { TestFixture } from "./fixture/fixture";
 import { runWithBothTransports } from "./fixture/transport";
 import type { StreamFilterSet } from "../../src/domains/stream/types";
+import spec from "../../docs/clients/spec/stream-read-conformance.json";
 
 const b = (value: string) => Buffer.from(value);
 
@@ -33,6 +34,43 @@ describe("Stream integration", () => {
 
       expect(offset1).toBeGreaterThanOrEqual(0n);
       expect(offset2).toBeGreaterThanOrEqual(offset1);
+    });
+
+    it("keeps the requested offset for empty pages on every selector axis", async () => {
+      const f = new TestFixture(transport, authMode);
+      await f.connectOrFail();
+      for (const { selector, axis } of spec.selectors) {
+        for (const page of spec.emptyPages.cases.filter((entry) => entry.axis === axis)) {
+          // A global zero-limit page can still have a continuation.
+          const read = f.client().stream.read(selector, {
+            fromOffset: BigInt(page.fromOffset),
+            mode: "replay",
+            batchSize: 0,
+          });
+          const first = await read.next();
+          await read.return?.();
+          expect(first.value).toMatchObject({ items: [], nextOffset: BigInt(page.nextOffset) });
+        }
+      }
+    });
+
+    it("follows the first event after an empty resource page", async () => {
+      const f = new TestFixture(transport, authMode);
+      await f.connectOrFail();
+      const route = f.uniqueRoute("stream");
+      const stream = f.client().stream;
+      const read = stream.read(route, { fromOffset: 0n, mode: "follow", batchSize: 1 });
+      try {
+        const initial = await read.next();
+        expect(initial.value).toMatchObject({ records: [], nextOffset: 0n, caughtUp: true });
+        const session = await stream.begin(route);
+        await session.append({ expectedOffset: 0n, body: b("first") });
+        await session.commit({ mode: "Sync" });
+        const first = await read.next();
+        expect(first.value).toMatchObject({ records: [{ offset: 0n }], nextOffset: 1n });
+      } finally {
+        await read.return?.();
+      }
     });
 
     it("should read records in offset order", async () => {

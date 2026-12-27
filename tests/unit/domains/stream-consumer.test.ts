@@ -352,7 +352,9 @@ function encodeWrappedReadResponse(
     data.writeBytes(item);
   }
   data.writeU64BE(lastOffset);
-  data.writeU8(0);
+  const examined = items.length > 0 || hasMore;
+  data.writeU8(examined ? 1 : 0);
+  if (examined) data.writeU64BE(lastOffset);
   data.writeU8(0);
   data.writeU8(hasMore ? 1 : 0);
 

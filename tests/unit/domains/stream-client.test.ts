@@ -17,6 +17,8 @@ import {
 import { createStreamClient, streamNextOffset } from "../../../src/domains/stream/client";
 import type { Connection } from "../../../src/client/connection";
 import type { StreamFilterSet } from "../../../src/domains/stream/types";
+import { classifyStreamSelectorScope } from "../../../src/domains/_routes";
+import fixture from "../../../docs/clients/spec/stream-read-conformance.json";
 
 class FakeStreamConnection {
   public lastSignal: AbortSignal | undefined;
@@ -104,6 +106,30 @@ class FakeStreamConnection {
 }
 
 describe("StreamClient", () => {
+  it.each(fixture.selectors)("uses the $axis axis for $selector", ({ selector, axis }) => {
+    expect(classifyStreamSelectorScope(selector)).toBe(axis);
+    for (const page of fixture.emptyPages.cases.filter((entry) => entry.axis === axis)) {
+      const offset = (last: number | null | undefined) => (last == null ? undefined : BigInt(last));
+      const cursor = {
+        lastResourceOffset: BigInt(page.lastResourceOffset ?? 0),
+        lastAreaOffset: offset(page.lastAreaOffset),
+        lastRealmOffset: offset(page.lastRealmOffset),
+        lastGlobalOffset: offset(page.lastGlobalOffset),
+        hasMore: false,
+      };
+      expect(streamNextOffset(selector, BigInt(page.fromOffset), cursor)).toBe(
+        BigInt(page.nextOffset),
+      );
+    }
+  });
+
+  it("keeps offset zero for an empty resource and advances past an examined event", () => {
+    const route = "stream://realm/area/resource";
+    const cursor = { lastResourceOffset: 0n, hasMore: false };
+    expect(streamNextOffset(route, 0n, cursor)).toBe(0n);
+    expect(streamNextOffset(route, 0n, { ...cursor, lastAreaOffset: 0n })).toBe(1n);
+  });
+
   it.each(["stream://*/area/resource", "stream://*/area/*", "stream://*/*/resource"])(
     "continues filtered global selector %s on the global axis",
     (selector) => {
@@ -378,7 +404,7 @@ describe("StreamClient", () => {
           item: encodeReadEvent({ offset: 0n, body: new Uint8Array([1]), timestamp: 1n }),
         },
       ],
-      { lastResourceOffset: 0n, hasMore: true },
+      { lastResourceOffset: 0n, lastAreaOffset: 0n, hasMore: true },
     );
     const connection = new FakeStreamConnection("success", readResponse);
     const client = createStreamClient(connection as unknown as Connection);
@@ -400,7 +426,7 @@ describe("StreamClient", () => {
           item: encodeReadEvent({ offset: 0n, body: new Uint8Array([1]), timestamp: 1n }),
         },
       ],
-      { lastResourceOffset: 0n, hasMore: true },
+      { lastResourceOffset: 0n, lastAreaOffset: 0n, hasMore: true },
     );
     const connection = new FakeStreamConnection("success", readResponse);
     const client = createStreamClient(connection as unknown as Connection);
