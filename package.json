@@ -117,7 +117,7 @@
     "@vitest/coverage-v8": "5.1.0",
     "cross-env": "^10.1.0",
     "publint": "^0.3.25",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite-plus": "1.5.1"
   },
   "engines": {
